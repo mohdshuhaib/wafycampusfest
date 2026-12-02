@@ -290,7 +290,7 @@ export default function ScoringPage() {
   }
 
   // --- GENERATE ALL INDIVIDUAL RESULTS PDF (INCLUDES GROUP ITEMS FOR EACH PARTICIPANT) ---
-  const generateAllIndividualResultsPDF = async () => {
+  const generateAllIndividualResultsPDF = async (firstOnly = false) => {
       setDownloadingPdf(true);
       try {
           // 1. Fetch all events
@@ -328,7 +328,9 @@ export default function ScoringPage() {
 
           // 3. Build team winning results lookup for group/team events
           // Key: `${event_id}__${team_id}` -> array of winning team entries
-          const posRank: Record<string, number> = { FIRST: 1, SECOND: 2, THIRD: 3 };
+          const posRank: Record<string, number> = firstOnly
+              ? { FIRST: 1 }
+              : { FIRST: 1, SECOND: 2, THIRD: 3 };
           const teamWinsMap = new Map<string, Array<{ result_position: string; performance_grade: string | null; group_label: string | null }>>();
 
           allParts.forEach((p) => {
@@ -460,12 +462,22 @@ export default function ScoringPage() {
           doc.setFontSize(17);
           doc.setFont("helvetica", "bold");
           doc.setTextColor(10, 29, 44);
-          doc.text("Wafy Campus All Individual Results", pageWidth / 2, 18, { align: "center" });
+          doc.text(
+              firstOnly ? "Wafy Campus All Individual First Winners" : "Wafy Campus All Individual Results",
+              pageWidth / 2,
+              18,
+              { align: "center" }
+          );
 
           doc.setFontSize(10);
           doc.setFont("helvetica", "normal");
           doc.setTextColor(90, 109, 126);
-          doc.text(`WAFY CAMPUS ARTS FEST 2026-27  •  Total Winners: ${winnersList.length}`, pageWidth / 2, 25, { align: "center" });
+          doc.text(
+              `WAFY CAMPUS ARTS FEST 2026-27  •  ${firstOnly ? "First Prize Winners" : "Total Winners"}: ${winnersList.length}`,
+              pageWidth / 2,
+              25,
+              { align: "center" }
+          );
 
           doc.setDrawColor(212, 175, 55);
           doc.setLineWidth(0.5);
@@ -532,7 +544,11 @@ export default function ScoringPage() {
               },
           });
 
-          doc.save("Wafy_Campus_All_Individual_Results.pdf");
+          doc.save(
+              firstOnly
+                  ? "Wafy_Campus_All_Individual_First_Winners.pdf"
+                  : "Wafy_Campus_All_Individual_Results.pdf"
+          );
 
       } catch (err) {
           console.error("Individual Results PDF Error:", err);
@@ -668,19 +684,22 @@ export default function ScoringPage() {
                   <ChevronDown className="size-4 opacity-60" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="surface-elevated z-50 w-52 rounded-2xl border-navy/10 p-2">
+              <DropdownMenuContent align="end" className="surface-elevated z-50 w-56 rounded-2xl border-navy/10 p-2">
                 {PERFORMANCE_CATEGORIES.map((cat) => (
                   <DropdownMenuItem key={cat.value} onClick={() => generatePerformanceReport(cat.value)} className="cursor-pointer rounded-xl px-3 py-2 font-semibold text-navy focus:bg-navy/7">
                     {cat.label}
                   </DropdownMenuItem>
                 ))}
+                <DropdownMenuItem onClick={() => generateAllIndividualResultsPDF(true)} className="cursor-pointer rounded-xl px-3 py-2 font-semibold text-navy focus:bg-navy/7">
+                  All Students Individual
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
 
             <Button
               variant="outline"
               disabled={downloadingPdf}
-              onClick={generateAllIndividualResultsPDF}
+              onClick={() => generateAllIndividualResultsPDF(false)}
               className="border-cyan-400/30 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20 hover:text-white"
             >
               {downloadingPdf ? <Loader2 className="size-4 animate-spin" /> : <UserCheck className="size-4" />}
